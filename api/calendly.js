@@ -104,7 +104,7 @@ export default async function handler(req, res) {
 
     if (eventType === "invitee.canceled") {
       const properties = {
-        "Estado": { status: { name: "En seguimiento" } },
+        "Estado": { status: { name: "Invitado a llamada" } },
         "Resultado": { select: { name: "Sin llamada" } }
       };
       await notionUpdatePage(pageId, properties, notionToken);

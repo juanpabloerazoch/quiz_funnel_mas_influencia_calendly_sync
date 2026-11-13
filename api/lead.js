@@ -461,7 +461,7 @@ export default async function handler(req, res) {
       "Email": { email: lead.email || null },
       "Teléfono": { phone_number: lead.whatsapp || null },
       "Fuente": { select: { name: "Quiz Funnel" } },
-      "Estado": { status: { name: "Nuevo contacto" } },
+      "Estado": { status: { name: "Nuevo lead" } },
       "Resultado": { select: { name: "Sin llamada" } },
       "Tipo de llamada": { select: { name: "Sin llamada" } },
       "Diagnóstico Quiz": { select: { name: segment } },
