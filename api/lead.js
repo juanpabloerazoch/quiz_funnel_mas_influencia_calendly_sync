@@ -110,6 +110,15 @@ const QUIZ_OCCUPATION_PHRASES = [
   "estás estudiando",
   "estás en una etapa de transición"
 ];
+// Versión 3 del quiz (nov-2026): coach va aparte.
+const QUIZ_OCCUPATION_PHRASES_V3 = [
+  "trabajas como empleado(a)",
+  "tienes tu propio negocio o emprendimiento",
+  "eres coach, mentor(a) o terapeuta",
+  "trabajas de forma independiente",
+  "estás estudiando",
+  "estás en una etapa de transición"
+];
 function quizFlag(code) {
   const c = String(code || "").toUpperCase();
   if (!/^[A-Z]{2}$/.test(c)) return "";
@@ -163,7 +172,7 @@ function buildQuizMessages(lead) {
   const isColombia = countryCode === "CO" || /^colombia$/i.test(country);
   const flag = quizFlag(countryCode);
   const occIndex = Number.isInteger(lead.occupation) ? lead.occupation : -1;
-  const occ = QUIZ_OCCUPATION_PHRASES[occIndex] || "";
+  const occ = (lead.quiz_version === 3 ? QUIZ_OCCUPATION_PHRASES_V3 : QUIZ_OCCUPATION_PHRASES)[occIndex] || "";
 
   const profileName = QUIZ_PROFILE_NAMES[lead.segment] || "";
   const problemSentence = problem.charAt(0).toUpperCase() + problem.slice(1) + ".";
@@ -194,18 +203,45 @@ function buildQuizMessages(lead) {
 }
 
 const QUIZ_PRIORITY_ANSWER = "Es una prioridad. Estoy dispuesto(a) a tomar decisiones y aplicar acompañamiento.";
+// Pregunta extra de la versión 3 (misma lista que en index.html).
+const QUIZ_DETAILS_V3 = [
+  { q: "¿Hace cuánto estás ahí?", opts: ["Menos de 1 año", "Entre 1 y 5 años", "Más de 5 años"] },
+  { q: "¿Tu negocio ya te da ingresos estables?", opts: ["Sí, vivo de él", "A veces sí, a veces no", "Todavía no"] },
+  { q: "¿Ya cobras por lo que haces?", opts: ["Sí, tengo clientes constantes", "Algunos, pero no constantes", "Todavía no cobro"] },
+  { q: "¿Ya tienes clientes que te pagan?", opts: ["Sí, tengo clientes constantes", "Algunos, pero no constantes", "Todavía no"] }
+];
+function normalizeLeadV3(lead) {
+  if (lead.quiz_version !== 3) return;
+  const occ = Number.isInteger(lead.occupation) && lead.occupation >= 0 && lead.occupation <= 5 ? lead.occupation : -1;
+  lead.occupation = occ;
+  const hasDetail = occ >= 0 && occ <= 3;
+  lead.occupation_level = hasDetail && [0, 1, 2].includes(lead.occupation_level) ? lead.occupation_level : -1;
+  lead.occupation_detail = hasDetail ? cleanText(lead.occupation_detail, 300) : "";
+}
 function isQualifiedLead(lead) {
   const answers = Array.isArray(lead.answers) ? lead.answers : [];
   const normalize = s => String(s || "").trim().replace(/\s+/g, " ").toLowerCase();
   const p7 = answers.find(a => Number(a.question) === 7);
   const priority = !!p7 && normalize(p7.answer) === normalize(QUIZ_PRIORITY_ANSWER);
+  if (lead.quiz_version === 3) {
+    // Empleado(a) califica; negocio, coach e independiente solo si ya tienen ingresos (no "Todavía no").
+    if (!priority || ![0, 1, 2, 3].includes(lead.occupation)) return false;
+    return lead.occupation === 0 || [0, 1].includes(lead.occupation_level);
+  }
   return priority && [0, 1, 2].includes(lead.occupation);
+}
+function occupationDetailText(lead) {
+  if (lead.quiz_version !== 3) return "";
+  const d = QUIZ_DETAILS_V3[lead.occupation];
+  if (!d) return "";
+  const level = d.opts[lead.occupation_level];
+  return [lead.occupation_detail, level ? `${d.q} ${level}` : ""].filter(Boolean).join(" · ");
 }
 function quizCopyUrl(lead) {
   const name=typeof lead.name==="string"?lead.name.trim().replace(/\s+/g," ").slice(0,120):"";
   const segment=Object.prototype.hasOwnProperty.call(QUIZ_VOICE_TEMPLATES,lead.segment)?lead.segment:"clarity";
-  const occupation=Number.isInteger(lead.occupation)&&lead.occupation>=0&&lead.occupation<=4?lead.occupation:-1;
-  const params=new URLSearchParams({datos:JSON.stringify({v:3,n:name,s:segment,c:quizContext(lead),p:cleanText(lead.country,40),k:cleanText(lead.country_code,2),o:occupation,q:lead.qualified===true?1:0})});
+  const occupation=Number.isInteger(lead.occupation)&&lead.occupation>=0&&lead.occupation<=5?lead.occupation:-1;
+  const params=new URLSearchParams({datos:JSON.stringify({v:3,w:lead.quiz_version===3?3:undefined,n:name,s:segment,c:quizContext(lead),p:cleanText(lead.country,40),k:cleanText(lead.country_code,2),o:occupation,q:lead.qualified===true?1:0})});
   return "https://quizfunnelmasinfluenciacalendlysync.vercel.app/copiar#"+params.toString();
 }
 function quizMessageBlocks(messages,copyUrl) {
@@ -442,10 +478,14 @@ export default async function handler(req, res) {
 
   try {
     const lead = req.body || {};
+    lead.quiz_version = lead.quiz_version === 3 ? 3 : undefined;
+    normalizeLeadV3(lead);
     lead.qualified = isQualifiedLead(lead);
+    const detailText = occupationDetailText(lead);
     const segment = SEGMENT_MAP[lead.segment] || "Claridad de identidad y propósito";
     const answersText = [
       ...(Array.isArray(lead.answers) ? lead.answers.map(a => `P${a.question}: ${a.answer}`) : []),
+      detailText ? `Detalle: ${detailText}` : "",
       lead.country ? `País: ${cleanText(lead.country, 40)}` : "",
       `Calificado para llamada: ${lead.qualified ? "Sí" : "No"}`
     ].filter(Boolean).join("\n");
@@ -467,6 +507,7 @@ export default async function handler(req, res) {
       "Diagnóstico Quiz": { select: { name: segment } },
       "Respuestas Quiz": richText(answersText),
       "Puntajes Quiz": richText(scoresText),
+      ...(detailText ? { "Detalle de ocupación": richText(detailText) } : {}),
       "Fecha Quiz": { date: { start: lead.created_at || new Date().toISOString() } }
     };
 

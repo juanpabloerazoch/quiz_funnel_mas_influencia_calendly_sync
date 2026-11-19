@@ -93,6 +93,9 @@ p{font-size:16px;line-height:1.55;color:var(--muted);margin:0 0 16px}
 form{display:grid;gap:4px}
 label{display:block;font-size:13.5px;color:var(--soft);margin:12px 0 7px}
 .field{position:relative}
+.detail-in{width:100%;padding:14px;border-radius:14px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font:inherit;font-size:16px;line-height:1.45;outline:none;resize:vertical;min-height:84px}
+.detail-in:focus{border-color:var(--gold)}
+.detail-in::placeholder{color:#6d7299}
 input,select{width:100%;padding:15px 14px;border-radius:14px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font:inherit;font-size:16px;outline:none;-webkit-appearance:none;appearance:none}
 input::placeholder{color:#6d7299}
 input:focus,select:focus{border-color:var(--gold)}
@@ -224,6 +227,24 @@ details.step .body{padding:0 14px 16px 54px;font-size:14.5px;line-height:1.55;co
     <div class="eyebrow" id="questionKicker">Tu situación actual</div>
     <h2 id="questionTitle"></h2>
     <div id="options" class="options" role="list"></div>
+  </section>
+
+  <!-- Pregunta extra según la ocupación -->
+  <section id="detail" class="screen hidden">
+    <div class="qhead">
+      <button class="back" type="button" onclick="detailBack()" aria-label="Volver a la pregunta anterior"><svg class="ico"><use href="#i-arrow-l"/></svg></button>
+      <div class="segs" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div>
+      <span class="qcount">8/8</span>
+    </div>
+    <div class="eyebrow">Cuéntanos un poco más</div>
+    <h2 id="detailTitle"></h2>
+    <label for="detailText" id="detailLabel" style="margin-top:0">Tu trabajo</label>
+    <textarea id="detailText" class="detail-in" maxlength="300" rows="3"></textarea>
+    <div class="msg" style="color:var(--muted)">Opcional. Juan y Sara lo leen antes de hablar contigo.</div>
+    <h3 id="detailQ" style="margin:22px 0 10px;font-size:17px"></h3>
+    <div id="detailOpts" class="options"></div>
+    <div id="detailMsg" class="msg err" role="status"></div>
+    <button class="btn" type="button" onclick="submitDetail()" style="margin-top:18px">Ver mi resultado</button>
   </section>
 
   <!-- Analizando -->
@@ -442,7 +463,8 @@ const MANYCHAT_CONTACT_ID =
 const MANYCHAT_PAGE_ID =
   manychatContext.pid || storeGet("mas_influencia_mc_pid") || "";
 
-const questions = [
+// Versión 1 y 2 (antes de nov-2026): se conservan para abrir los enlaces de resultados ya enviados.
+const LEGACY_QUESTIONS = [
   {
     kicker:"Tu situación actual",
     title:"¿Cuál de estas frases describe mejor dónde estás hoy?",
@@ -526,6 +548,70 @@ const questions = [
   }
 ];
 
+// Versión 3 (nov-2026): preguntas de "Mi 2027 en mi voz", en neutro. Mismos 4 perfiles y mismo peso por pregunta.
+const QUESTIONS_V3 = [
+  { kicker:"Tu vida hoy", title:"Desde afuera, ¿cómo se ve tu vida hoy?", options:[
+    {t:"Se ve bien, pero no sé para qué estoy aquí. Siento que nací para más.", s:{clarity:4}},
+    {t:"Se ve bien, y sé lo que quiero, pero lo sigo aplazando.", s:{action:4}},
+    {t:"Se ve bien, y tengo una experiencia valiosa que todavía no estoy compartiendo.", s:{influence:4}},
+    {t:"Se ve bien, pero por dentro siento que esta no soy yo.", s:{alignment:4}}]},
+  { kicker:"Tu fe", title:"¿Qué lugar ocupa Dios en tus decisiones hoy?", options:[
+    {t:"Le pido dirección, pero todavía no entiendo qué quiere de mí.", s:{clarity:3}},
+    {t:"Sé lo que me ha mostrado, pero me falta valentía para dar el paso.", s:{action:3}},
+    {t:"Siento que me dio dones para servir a otros y no los estoy usando.", s:{influence:3}},
+    {t:"Creo, pero mi fe y mi vida diaria van por caminos distintos.", s:{alignment:3}}]},
+  { kicker:"Lo que te separa", title:"¿Qué es lo que más te separa de la vida que quieres?", options:[
+    {t:"No sé por dónde empezar: tengo muchas ideas y ninguna dirección.", s:{clarity:3}},
+    {t:"El miedo: a equivocarme, a lo que digan, a no ser suficiente.", s:{action:3}},
+    {t:"No sé cómo convertir lo que sé en algo que ayude a otros y me dé ingresos.", s:{influence:3}},
+    {t:"Vivo en piloto automático: cumplo, pero no me siento conectado(a).", s:{alignment:3}}]},
+  { kicker:"Desde cuándo", title:"¿Hace cuánto sientes esto?", options:[
+    {t:"Menos de 3 meses.", s:{clarity:1,action:1,influence:1,alignment:1}},
+    {t:"Entre 3 y 12 meses.", s:{clarity:1,action:1,influence:1,alignment:1}},
+    {t:"Entre 1 y 3 años.", s:{clarity:1,action:1,influence:1,alignment:1}},
+    {t:"Más de 3 años. Ya no quiero seguir aplazándolo.", s:{clarity:2,action:2,influence:2,alignment:2}}]},
+  { kicker:"Lo que no dices", title:"¿Qué deseas y casi nunca dices en voz alta?", options:[
+    {t:"Que alguien vea en mí lo que yo todavía no logro ver.", s:{clarity:2}},
+    {t:"Dejar de demostrar que puedo con todo y por fin hacer lo mío.", s:{action:3}},
+    {t:"Que me busquen y me valoren por lo que sé aportar.", s:{influence:3}},
+    {t:"Vivir una vida de la que me sienta orgulloso(a) cuando nadie me ve.", s:{alignment:3}}]},
+  { kicker:"Si nada cambia", title:"Si en un año sigues exactamente igual, ¿qué sentirías?", options:[
+    {t:"Frustración: otro año sin saber para qué estoy aquí.", s:{clarity:2}},
+    {t:"Culpa: sabía lo que tenía que hacer y no lo hice.", s:{action:2}},
+    {t:"Tristeza: tanta experiencia guardada sin ayudar a nadie.", s:{influence:3}},
+    {t:"Vacío: una vida que se ve bien, pero que no es la mía.", s:{alignment:2,influence:1}}]},
+  { kicker:"Tu disposición", title:"¿Qué tan prioritario es para ti resolver esto ahora?", options:[
+    {t:"Es una prioridad. Estoy dispuesto(a) a tomar decisiones y aplicar acompañamiento.", s:{action:2,influence:1,clarity:1,alignment:1}},
+    {t:"Quiero resolverlo, pero primero necesito entender qué debo trabajar.", s:{clarity:2}},
+    {t:"Sé que necesito moverme, pero todavía siento resistencia o miedo.", s:{action:2}},
+    {t:"Estoy explorando. Quiero entender mejor mi situación antes de decidir.", s:{alignment:1,clarity:1}}]},
+  { kicker:"Para personalizar tu resultado", title:"¿A qué te dedicas hoy?", options:[
+    {t:"Trabajo como empleado(a).", s:{}},
+    {t:"Tengo mi propio negocio o emprendimiento.", s:{}},
+    {t:"Soy coach, mentor(a) o terapeuta.", s:{}},
+    {t:"Soy independiente o freelance: consultor(a), creador(a), diseñador(a)…", s:{}},
+    {t:"Estoy estudiando.", s:{}},
+    {t:"Estoy buscando empleo o en una etapa de transición.", s:{}}]}
+];
+let questions = QUESTIONS_V3;
+
+// Pregunta extra según la pregunta 8 (solo empleado, negocio, coach e independiente).
+const DETAILS = [
+  {title:"¿Cuál es tu cargo y en qué trabajas?", label:"Tu cargo", ph:"Ej: Gerente de talento humano en un banco", q:"¿Hace cuánto estás ahí?", opts:["Menos de 1 año","Entre 1 y 5 años","Más de 5 años"]},
+  {title:"¿De qué se trata tu negocio?", label:"Tu negocio", ph:"Ej: Tienda de ropa para mujer hace 4 años", q:"¿Tu negocio ya te da ingresos estables?", opts:["Sí, vivo de él","A veces sí, a veces no","Todavía no"]},
+  {title:"¿A quién ayudas y cómo lo haces?", label:"Tu trabajo", ph:"Ej: Soy psicóloga y acompaño a parejas en crisis", q:"¿Ya cobras por lo que haces?", opts:["Sí, tengo clientes constantes","Algunos, pero no constantes","Todavía no cobro"]},
+  {title:"¿Qué servicio ofreces y a quién?", label:"Tu servicio", ph:"Ej: Diseño páginas web para pequeños negocios", q:"¿Ya tienes clientes que te pagan?", opts:["Sí, tengo clientes constantes","Algunos, pero no constantes","Todavía no"]}
+];
+let detailText = "";
+let detailLevel = -1;
+let detailFor = -1;
+const needsDetail = () => [0,1,2,3].includes(answerChoices[7]);
+// Califica: dijo que es prioridad (P7 = A) y trabaja (P8 = A–D). Negocio, coach e independiente además deben tener ingresos (no "Todavía no").
+function qualifiesNow(){
+  if(answerChoices[6]!==0 || !needsDetail()) return false;
+  return answerChoices[7]===0 || [0,1].includes(detailLevel);
+}
+
 const profiles = {
   clarity:{
     title:"Tu principal cuello de botella es la CLARIDAD DE DISEÑO",
@@ -585,17 +671,17 @@ let answers = [];
 let winner = null;
 let answerChoices = [];
 let sharedView = false;
-let resultVersion = 2;
+let resultVersion = 3;
 let recipient = "sara";
 let advancing = false;
 let detectedIg = "";
 let confirmedIg = "";
 
-const PROGRESS_KEY = "mas_influencia_quiz_progress";
+const PROGRESS_KEY = "mas_influencia_quiz_progress_v3";
 const PENDING_KEY = "mas_influencia_pending_lead";
 
 function show(id){
-  ["landing","quiz","analyzing","capture","result"].forEach(x=>document.getElementById(x).classList.add("hidden"));
+  ["landing","quiz","detail","analyzing","capture","result"].forEach(x=>document.getElementById(x).classList.add("hidden"));
   const el=document.getElementById(id);
   el.classList.remove("hidden");
   el.classList.remove("screen"); void el.offsetWidth; el.classList.add("screen");
@@ -671,13 +757,16 @@ function setupLanding(){
 }
 
 // ---------- Quiz ----------
+function resetDetail(){ detailText=""; detailLevel=-1; detailFor=-1; }
 function startQuiz(){
+  resetDetail();
   const saved=loadProgress();
   if(saved) applyChoices(saved); else { applyChoices([]); }
   prefetchInstagram();
   show("quiz"); renderQuestion();
 }
 function startOver(){
+  resetDetail();
   storeDel(PROGRESS_KEY);
   applyChoices([]);
   prefetchInstagram();
@@ -725,7 +814,8 @@ function chooseOption(i,o,el){
   saveProgress();
   setTimeout(()=>{
     if(qIndex<questions.length){ renderQuestion(); window.scrollTo({top:0,behavior:"smooth"}); }
-    else finishQuiz();
+    else if(needsDetail()) showDetail();
+    else { detailText=""; detailLevel=-1; finishQuiz(); }
   },320);
 }
 function goBack(){
@@ -734,10 +824,42 @@ function goBack(){
   saveProgress();
   renderQuestion();
 }
+// ---------- Pregunta extra (cargo / negocio / a quién ayuda) ----------
+function showDetail(){
+  if(detailFor!==answerChoices[7]){ detailText=""; detailLevel=-1; detailFor=answerChoices[7]; }
+  const d=DETAILS[answerChoices[7]];
+  document.getElementById("detailTitle").textContent=d.title;
+  document.getElementById("detailLabel").textContent=d.label;
+  const input=document.getElementById("detailText");
+  input.placeholder=d.ph; input.value=detailText;
+  document.getElementById("detailQ").textContent=d.q;
+  document.getElementById("detailMsg").textContent="";
+  const box=document.getElementById("detailOpts"); box.innerHTML="";
+  d.opts.forEach((t,i)=>{
+    const b=document.createElement("button"); b.type="button"; b.className="option"+(i===detailLevel?" picked":"");
+    const key=document.createElement("span"); key.className="key"; key.textContent="ABC"[i];
+    const txt=document.createElement("span"); txt.textContent=t;
+    b.append(key,txt);
+    b.onclick=()=>{ detailLevel=i; [...box.children].forEach((c,j)=>c.classList.toggle("picked",j===i)); document.getElementById("detailMsg").textContent=""; };
+    box.appendChild(b);
+  });
+  show("detail");
+}
+function submitDetail(){
+  if(![0,1,2].includes(detailLevel)){ document.getElementById("detailMsg").textContent="Elige una opción para continuar."; return; }
+  detailText=document.getElementById("detailText").value.trim().replace(/\s+/g," ").slice(0,300);
+  finishQuiz();
+}
+function detailBack(){
+  detailText=document.getElementById("detailText").value;
+  applyChoices(answerChoices.slice(0,-1));
+  saveProgress();
+  show("quiz"); renderQuestion();
+}
 function finishQuiz(){
   show("analyzing");
-  resultVersion=2;
-  winner = pickWinner(scores,answerChoices,2);
+  resultVersion=3;
+  winner = pickWinner(scores,answerChoices,3);
   storeDel(PROGRESS_KEY);
   setTimeout(()=>{
     const p=profiles[winner];
@@ -1031,8 +1153,12 @@ document.getElementById("leadForm").addEventListener("submit", async (e)=>{
     instagram:confirmedIg,
     country:COUNTRY_NAMES[wa.code]||"",
     country_code:COUNTRY_NAMES[wa.code]?wa.code:"",
+    quiz_version:3,
+    context:[answerChoices[0],answerChoices[2],answerChoices[3],answerChoices[5]],
     occupation:Number.isInteger(answerChoices[7])?answerChoices[7]:-1,
-    qualified:answerChoices[6]===0 && [0,1,2].includes(answerChoices[7]),
+    occupation_detail:needsDetail()?detailText:"",
+    occupation_level:needsDetail()?detailLevel:-1,
+    qualified:qualifiesNow(),
     mc_id:MANYCHAT_CONTACT_ID,
     mc_pid:MANYCHAT_PAGE_ID,
     segment:winner,
@@ -1106,7 +1232,7 @@ function renderResult(){
 
 function restartQuiz(){
   history.replaceState(null, "", location.pathname + location.search);
-  sharedView=false;leadSubmitInProgress=false;resultVersion=2;
+  sharedView=false;leadSubmitInProgress=false;resultVersion=3;questions=QUESTIONS_V3;detailText="";detailLevel=-1;
   const sb=document.getElementById("submitBtn"); sb.disabled=false; sb.innerHTML='<svg class="ico"><use href="#i-unlock"/></svg> Ver mi diagnóstico completo';
   chatAccount="";
   resetSendSteps();
@@ -1126,7 +1252,7 @@ const IN_INSTAGRAM = /Instagram|FBAN|FBAV|FB_IAB/i.test(navigator.userAgent||"")
 
 // Califica: dijo que es prioridad (P7 = A) y trabaja como empleado(a), tiene negocio o es independiente (P8 = A, B o C).
 function isQualified(){
-  return !sharedView && answerChoices[6]===0 && [0,1,2].includes(answerChoices[7]);
+  return !sharedView && resultVersion===3 && qualifiesNow();
 }
 function setContactMode(){
   const chat=document.getElementById("chatBlock");
@@ -1180,11 +1306,11 @@ function resultShareUrl(){
   if(answerChoices.length<7) throw new Error("Resultado incompleto");
   const url=new URL(location.pathname, location.origin);
   // Only answer indexes are shared. Never contact details or ManyChat identifiers.
-  url.hash="resultado="+resultVersion+"."+answerChoices.join("");
+  url.hash="resultado="+resultVersion+"."+answerChoices.join("")+(resultVersion===3&&[0,1,2].includes(detailLevel)?"."+detailLevel:"");
   return url.href;
 }
 let leadCountry="";
-const OCCUPATION_FIRST_PERSON=["trabajo como empleado(a)","tengo mi propio negocio o emprendimiento","trabajo de forma independiente","estoy estudiando","estoy en una etapa de transición"];
+const OCCUPATION_FIRST_PERSON=["trabajo como empleado(a)","tengo mi propio negocio o emprendimiento","soy coach, mentor(a) o terapeuta","trabajo de forma independiente","estoy estudiando","estoy en una etapa de transición"];
 function buildShareMessage(){
   const person=recipient==="sara"?"Sara":"Juan";
   const name=sharedView?"":document.getElementById("name").value.trim().replace(/\s+/g," ");
@@ -1269,11 +1395,14 @@ function copyStep(){
 // ---------- Resultado compartido (enlace con #resultado=) ----------
 function restoreSharedResult(){
   if(!location.hash.startsWith("#resultado=")) return false;
-  const match=/^#resultado=([12])\.([0-3]{7}[0-4]?)$/.exec(location.hash);
+  const match=/^#resultado=([123])\.([0-5]{7,8})(?:\.([0-2]))?$/.exec(location.hash);
   if(!match) return false;
   const version=Number(match[1]);
   const choices=Array.from(match[2],Number);
-  if(choices.some((choice,index)=>!questions[index].options[choice])) return false;
+  const set = version===3 ? QUESTIONS_V3 : LEGACY_QUESTIONS;
+  if(choices.some((choice,index)=>!set[index] || !set[index].options[choice])) return false;
+  questions = set;
+  detailLevel = version===3 && match[3]!==undefined ? Number(match[3]) : -1;
   sharedView=true;
   resultVersion=version;
   applyChoices(choices);
@@ -1289,6 +1418,12 @@ function restoreSharedResult(){
     const text=document.createElement("span");text.textContent=answer.answer;
     row.append(title,text);details.appendChild(row);
   });
+  if(version===3 && DETAILS[choices[7]] && detailLevel>=0){
+    const row=document.createElement("div");row.className="answer-detail";
+    const title=document.createElement("strong");title.textContent=DETAILS[choices[7]].q;
+    const text=document.createElement("span");text.textContent=DETAILS[choices[7]].opts[detailLevel];
+    row.append(title,text);details.appendChild(row);
+  }
   document.getElementById("sharedAnswers").classList.remove("hidden");
   return true;
 }
