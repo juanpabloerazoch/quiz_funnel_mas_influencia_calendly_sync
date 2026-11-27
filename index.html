@@ -277,8 +277,9 @@ details.step .body{padding:0 14px 16px 54px;font-size:14.5px;line-height:1.55;co
     </div>
 
     <div id="igStep">
-      <div class="stepnote">Desbloquéalo · 1 de 2</div>
+      <div class="stepnote" id="igNote">Desbloquéalo · 1 de 2</div>
       <h2>¿Cuál es tu Instagram?</h2>
+      <p id="igWhy" class="hidden" style="font-size:14.5px;color:var(--muted);margin:-4px 0 14px">Es lo último. Juan Pablo y Sara revisan cada perfil para darte una lectura más personal de tu resultado.</p>
 
       <div id="igConfirm" class="confirm hidden">
         <div class="avatar"><svg class="ico"><use href="#i-ig"/></svg></div>
@@ -421,6 +422,28 @@ const DESTINATION_URL = "https://calendly.com/masinfluencia-info/mentoria-de-cla
 // Captura el contacto de ManyChat.
 // ManyChat puede enviarlo como ?mc_id=... o dentro de ?mcp_token=...
 const urlParams = new URLSearchParams(window.location.search);
+
+// Datos que ya dejó en el formulario de la página de mentorías (llegan en el link del correo).
+const PREFILL_KEY = "mas_influencia_prefill";
+const PREFILL = (function(){
+  const fromUrl = {
+    name: (urlParams.get("nombre") || "").trim().slice(0,80),
+    email: (urlParams.get("correo") || "").trim().slice(0,120),
+    whatsapp: (urlParams.get("whatsapp") || "").trim().slice(0,30)
+  };
+  let data = null;
+  if (fromUrl.name || fromUrl.email || fromUrl.whatsapp) {
+    data = fromUrl;
+    try { localStorage.setItem(PREFILL_KEY, JSON.stringify(fromUrl)); } catch(e) {}
+    // Quitamos los datos personales de la barra de direcciones.
+    ["nombre","correo","whatsapp"].forEach(k => urlParams.delete(k));
+    const qs = urlParams.toString();
+    try { history.replaceState(null, "", location.pathname + (qs ? "?" + qs : "") + location.hash); } catch(e) {}
+  } else {
+    try { data = JSON.parse(localStorage.getItem(PREFILL_KEY) || "null"); } catch(e) {}
+  }
+  return data && (data.name || data.email || data.whatsapp) ? data : null;
+})();
 
 function getManychatContext() {
   const directId = urlParams.get("mc_id") || "";
@@ -974,7 +997,19 @@ function rejectDetectedIg(){
   updateIgUi(false);
   document.getElementById("instagram").focus();
 }
+function prefillIsComplete(){
+  if(!PREFILL) return false;
+  const name=document.getElementById("name").value.trim();
+  const email=document.getElementById("email").value.trim();
+  return name.length>=2 && !emailProblem(email) && !readWhatsapp().error;
+}
 function showContactStep(){
+  if(prefillIsComplete()){
+    const btn=document.querySelector("#igForm button[type=submit]");
+    if(btn){ btn.disabled=true; btn.textContent="Desbloqueando tu diagnóstico…"; }
+    document.getElementById("leadForm").requestSubmit();
+    return;
+  }
   document.getElementById("igStep").classList.add("hidden");
   document.getElementById("contactStep").classList.remove("hidden");
   window.scrollTo({top:0,behavior:"smooth"});
@@ -1084,6 +1119,18 @@ function readWhatsapp(){
   return {value:"+"+country[2]+" "+digits, code:sel};
 }
 
+// ---------- Datos que ya conocemos ----------
+(function applyPrefill(){
+  if(!PREFILL) return;
+  if(PREFILL.name) document.getElementById("name").value=PREFILL.name;
+  if(PREFILL.email) document.getElementById("email").value=PREFILL.email;
+  if(PREFILL.whatsapp) document.getElementById("whatsapp").value=PREFILL.whatsapp;
+  if(prefillIsComplete()){
+    document.getElementById("igNote").textContent="Último paso";
+    document.getElementById("igWhy").classList.remove("hidden");
+  }
+})();
+
 // ---------- Envío del lead ----------
 let leadSubmitInProgress = false;
 
@@ -1161,6 +1208,7 @@ document.getElementById("leadForm").addEventListener("submit", async (e)=>{
     qualified:qualifiesNow(),
     mc_id:MANYCHAT_CONTACT_ID,
     mc_pid:MANYCHAT_PAGE_ID,
+    origin:PREFILL ? "web-popup" : "",
     segment:winner,
     scores,
     answers,
@@ -1233,6 +1281,7 @@ function renderResult(){
 function restartQuiz(){
   history.replaceState(null, "", location.pathname + location.search);
   sharedView=false;leadSubmitInProgress=false;resultVersion=3;questions=QUESTIONS_V3;detailText="";detailLevel=-1;
+  const ib=document.querySelector("#igForm button[type=submit]"); if(ib){ ib.disabled=false; ib.textContent="Continuar"; }
   const sb=document.getElementById("submitBtn"); sb.disabled=false; sb.innerHTML='<svg class="ico"><use href="#i-unlock"/></svg> Ver mi diagnóstico completo';
   chatAccount="";
   resetSendSteps();

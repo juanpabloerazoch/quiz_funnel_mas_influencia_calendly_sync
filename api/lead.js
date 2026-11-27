@@ -460,6 +460,34 @@ async function syncQuizToManychat(lead, scoresText) {
   throw lastError || new Error("ManyChat sync failed for all configured accounts");
 }
 
+// Busca el lead que creó el formulario de la página de mentorías (mismo correo, aún "Nuevo lead").
+async function findWebLead(email, dataSourceId, headers) {
+  const clean = String(email || "").trim().toLowerCase();
+  if (!clean) return null;
+  try {
+    const r = await fetch(`https://api.notion.com/v1/data_sources/${dataSourceId}/query`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        filter: {
+          and: [
+            { property: "Email", email: { equals: clean } },
+            { property: "Estado", status: { equals: "Nuevo lead" } }
+          ]
+        },
+        sorts: [{ timestamp: "created_time", direction: "descending" }],
+        page_size: 1
+      })
+    });
+    if (!r.ok) { console.warn("No se pudo buscar el lead existente:", await r.text()); return null; }
+    const d = await r.json();
+    return d.results && d.results[0] ? d.results[0].id : null;
+  } catch (err) {
+    console.warn("No se pudo buscar el lead existente:", err);
+    return null;
+  }
+}
+
 export default async function handler(req, res) {
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
@@ -514,22 +542,46 @@ export default async function handler(req, res) {
     const ig = instagramUrl(lead.instagram);
     if (ig) properties["Instagram"] = { url: ig };
 
-    const notionResponse = await fetch("https://api.notion.com/v1/pages", {
-      method: "POST",
-      headers: {
-        "Authorization": `Bearer ${token}`,
-        "Content-Type": "application/json",
-        "Notion-Version": "2025-09-03"
-      },
-      body: JSON.stringify({
-        parent: {
-          type: "data_source_id",
-          data_source_id: dataSourceId
-        },
-        properties,
-        children: quizMessageBlocks(voiceMessages, copyUrl)
-      })
-    });
+    const notionHeaders = {
+      "Authorization": `Bearer ${token}`,
+      "Content-Type": "application/json",
+      "Notion-Version": "2025-09-03"
+    };
+
+    // Si llegó desde el formulario de la página de mentorías, ya existe su lead
+    // ("Nuevo lead" con el mismo correo): lo completamos en vez de crear otro.
+    const existingId = lead.origin === "web-popup"
+      ? await findWebLead(lead.email, dataSourceId, notionHeaders)
+      : null;
+
+    let notionResponse;
+    if (existingId) {
+      notionResponse = await fetch(`https://api.notion.com/v1/pages/${existingId}`, {
+        method: "PATCH",
+        headers: notionHeaders,
+        body: JSON.stringify({ properties })
+      });
+      if (notionResponse.ok) {
+        await fetch(`https://api.notion.com/v1/blocks/${existingId}/children`, {
+          method: "PATCH",
+          headers: notionHeaders,
+          body: JSON.stringify({ children: quizMessageBlocks(voiceMessages, copyUrl) })
+        }).catch(err => console.warn("No se pudieron agregar los mensajes al lead:", err));
+      }
+    } else {
+      notionResponse = await fetch("https://api.notion.com/v1/pages", {
+        method: "POST",
+        headers: notionHeaders,
+        body: JSON.stringify({
+          parent: {
+            type: "data_source_id",
+            data_source_id: dataSourceId
+          },
+          properties,
+          children: quizMessageBlocks(voiceMessages, copyUrl)
+        })
+      });
+    }
 
     const data = await notionResponse.json();
 
