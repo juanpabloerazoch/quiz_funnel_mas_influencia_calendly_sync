@@ -77,6 +77,11 @@ p{font-size:16px;line-height:1.55;color:var(--muted);margin:0 0 16px}
 .center{text-align:center}
 .loader{width:56px;height:56px;border:4px solid var(--line);border-top-color:var(--gold);border-radius:50%;margin:30px auto 24px;animation:spin 1s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
+.yt-lite{position:relative;aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:#000;cursor:pointer;margin-top:12px;border:1px solid var(--gold-line)}
+.yt-lite img{width:100%;height:100%;object-fit:cover;opacity:.88}
+.yt-lite iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.yt-play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:66px;height:66px;border-radius:50%;background:var(--gold);display:grid;place-items:center;box-shadow:0 0 0 10px rgba(240,194,75,.2)}
+.yt-play svg{width:26px;fill:#1b1204;margin-left:3px}
 .teaser{background:var(--panel);border:1px solid var(--gold-line);border-radius:20px;padding:16px;margin:0 0 22px}
 .teaser .eyebrow{margin-bottom:6px}
 .teaser strong{display:block;font-size:20px;margin-bottom:6px}
@@ -233,8 +238,8 @@ details.step .body{padding:0 14px 16px 54px;font-size:14.5px;line-height:1.55;co
   <section id="detail" class="screen hidden">
     <div class="qhead">
       <button class="back" type="button" onclick="detailBack()" aria-label="Volver a la pregunta anterior"><svg class="ico"><use href="#i-arrow-l"/></svg></button>
-      <div class="segs" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div>
-      <span class="qcount">8/8</span>
+      <div class="segs" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div>
+      <span class="qcount">8/9</span>
     </div>
     <div class="eyebrow">Cuéntanos un poco más</div>
     <h2 id="detailTitle"></h2>
@@ -244,7 +249,34 @@ details.step .body{padding:0 14px 16px 54px;font-size:14.5px;line-height:1.55;co
     <h3 id="detailQ" style="margin:22px 0 10px;font-size:17px"></h3>
     <div id="detailOpts" class="options"></div>
     <div id="detailMsg" class="msg err" role="status"></div>
-    <button class="btn" type="button" onclick="submitDetail()" style="margin-top:18px">Ver mi resultado</button>
+    <button class="btn" type="button" onclick="submitDetail()" style="margin-top:18px">Continuar</button>
+  </section>
+
+  <!-- Pregunta 9: Instagram -->
+  <section id="igq" class="screen hidden">
+    <div class="qhead">
+      <button class="back" type="button" onclick="igBack()" aria-label="Volver a la pregunta anterior"><svg class="ico"><use href="#i-arrow-l"/></svg></button>
+      <div class="segs" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div>
+      <span class="qcount">9/9</span>
+    </div>
+    <div class="eyebrow">Última pregunta</div>
+    <h2>¿Cuál es tu usuario de Instagram?</h2>
+    <p style="font-size:15px;color:var(--muted);margin:-2px 0 16px">Así Juan y Sara pueden conocerte un poco antes de revisar tu resultado contigo.</p>
+      <form id="igForm" novalidate>
+        <label for="instagram">Tu usuario de Instagram</label>
+        <div class="field">
+          <span class="at" aria-hidden="true">@</span>
+          <input id="instagram" class="with-at" placeholder="tuusuario" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" inputmode="text" enterkeyhint="next" aria-describedby="igMsg" />
+        </div>
+        <div id="igMsg" class="msg" role="status"></div>
+        <div id="igPreview" class="igcard hidden">
+          <div class="avatar"><svg class="ico"><use href="#i-ig"/></svg></div>
+          <div class="txt">¿Es esta tu cuenta?<b id="igPreviewName"></b></div>
+          <a id="igPreviewLink" href="#" target="_blank" rel="noopener">Ver <svg class="ico"><use href="#i-ext"/></svg></a>
+        </div>
+        <button class="btn" type="submit" style="margin-top:18px">Ver mi resultado</button>
+      </form>
+    <div class="note">Tus datos se usan únicamente para entregarte este diagnóstico y dar seguimiento si decides solicitar una conversación con +Influencia.</div>
   </section>
 
   <!-- Analizando -->
@@ -276,40 +308,9 @@ details.step .body{padding:0 14px 16px 54px;font-size:14.5px;line-height:1.55;co
       </div>
     </div>
 
-    <div id="igStep">
-      <div class="stepnote" id="igNote">Desbloquéalo · 1 de 2</div>
-      <h2>¿Cuál es tu Instagram?</h2>
-      <p id="igWhy" class="hidden" style="font-size:14.5px;color:var(--muted);margin:-4px 0 14px">Es lo último. Juan Pablo y Sara revisan cada perfil para darte una lectura más personal de tu resultado.</p>
-
-      <div id="igConfirm" class="confirm hidden">
-        <div class="avatar"><svg class="ico"><use href="#i-ig"/></svg></div>
-        <p>¿Esta es tu cuenta?</p>
-        <strong id="igConfirmName"></strong>
-        <div class="row">
-          <button class="btn ghost" type="button" onclick="rejectDetectedIg()">No, es otra</button>
-          <button class="btn" type="button" onclick="acceptDetectedIg()">Sí, soy yo</button>
-        </div>
-      </div>
-
-      <form id="igForm" novalidate>
-        <label for="instagram">Tu usuario</label>
-        <div class="field">
-          <span class="at" aria-hidden="true">@</span>
-          <input id="instagram" class="with-at" placeholder="tuusuario" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" inputmode="text" enterkeyhint="next" aria-describedby="igMsg" />
-        </div>
-        <div id="igMsg" class="msg" role="status"></div>
-        <div id="igPreview" class="igcard hidden">
-          <div class="avatar"><svg class="ico"><use href="#i-ig"/></svg></div>
-          <div class="txt">¿Es esta tu cuenta?<b id="igPreviewName"></b></div>
-          <a id="igPreviewLink" href="#" target="_blank" rel="noopener">Ver <svg class="ico"><use href="#i-ext"/></svg></a>
-        </div>
-        <button class="btn" type="submit" style="margin-top:18px">Continuar</button>
-      </form>
-    </div>
-
     <!-- Datos: paso 2 -->
     <div id="contactStep" class="hidden">
-      <div class="stepnote">Desbloquéalo · 2 de 2</div>
+      <div class="stepnote">Último paso</div>
       <h2>¿A dónde te enviamos tu resultado?</h2>
       <form id="leadForm" novalidate>
         <label for="name">Tu nombre</label>
@@ -382,10 +383,21 @@ details.step .body{padding:0 14px 16px 54px;font-size:14.5px;line-height:1.55;co
       <a class="link" id="chatCalLink" href="https://calendly.com/masinfluencia-info/mentoria-de-claridad-influencia-con-juan-y-sar-clone" target="_blank" rel="noopener" data-cal><svg class="ico"><use href="#i-cal"/></svg> Prefiero agendar una llamada</a>
     </div>
 
+    <!-- No califica hoy para la llamada: video de Sara -->
+    <div class="section hidden" id="videoBlock">
+      <div class="label">Tu siguiente paso</div>
+      <h3 style="margin:4px 0 6px">Empieza por aquí: 5 pasos para descubrir tu propósito de vida</h3>
+      <p style="font-size:14.5px">Sara te guía en 25 minutos por los 5 pasos que usamos con nuestros alumnos. Tenlo a mano con papel y lápiz.</p>
+      <div class="yt-lite" data-id="mL91heCeHLU" role="button" tabindex="0" aria-label="Ver el video 5 pasos para descubrir tu propósito de vida">
+        <img src="https://i.ytimg.com/vi/mL91heCeHLU/hqdefault.jpg" alt="" loading="lazy">
+        <span class="yt-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>
+      </div>
+    </div>
+
     <!-- Llegó desde otro lado: copiar y abrir el chat -->
     <div class="section" id="contactBlock">
       <h3 id="contactTitle">¿Lo revisamos juntos?</h3>
-      <p style="font-size:14.5px">Envíale tu resultado a Juan o a Sara por Instagram y te ayudan a entender por dónde empezar.</p>
+      <p id="contactText" style="font-size:14.5px">Envíale tu resultado a Juan o a Sara por Instagram y te ayudan a entender por dónde empezar.</p>
       <div class="who" role="group" aria-label="¿A quién se lo envías?">
         <button type="button" id="whoSara" aria-pressed="true" onclick="pickRecipient('sara')">Sara</button>
         <button type="button" id="whoJuan" aria-pressed="false" onclick="pickRecipient('juan')">Juan</button>
@@ -417,13 +429,33 @@ details.step .body{padding:0 14px 16px 54px;font-size:14.5px;line-height:1.55;co
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
 <script>
-const DESTINATION_URL = "https://calendly.com/masinfluencia-info/mentoria-de-claridad-influencia-con-juan-y-sar-clone";
+const DESTINATION_URL = (function(){
+  // Lleva el origen (UTM) a Calendly; utm_term=quiz indica que agendó desde el test.
+  const base="https://calendly.com/masinfluencia-info/mentoria-de-claridad-influencia-con-juan-y-sar-clone";
+  const q=new URLSearchParams(location.search), out=new URLSearchParams();
+  let saved={}; try{ saved=JSON.parse(localStorage.getItem("mas_influencia_utm")||"{}"); }catch(e){}
+  const now={}; ["utm_source","utm_medium","utm_campaign","utm_content"].forEach(k=>{ const v=q.get(k); if(v) now[k]=v.slice(0,80); });
+  const utm=Object.keys(now).length?now:saved;
+  if(Object.keys(now).length){ try{ localStorage.setItem("mas_influencia_utm",JSON.stringify(now)); }catch(e){} }
+  Object.entries(utm).forEach(([k,v])=>out.set(k,v));
+  out.set("utm_term","quiz");
+  return base+"?"+out.toString();
+})();
 
 // Captura el contacto de ManyChat.
 // ManyChat puede enviarlo como ?mc_id=... o dentro de ?mcp_token=...
 const urlParams = new URLSearchParams(window.location.search);
 
 // Datos que ya dejó en el formulario de la página de mentorías (llegan en el link del correo).
+// ¿De qué cuenta viene? (utm_campaign = sara / juanpablo). Se recuerda para visitas siguientes.
+const ORIGIN_KEY = "mas_influencia_cuenta";
+const PREFILL_FROM_URL = !!(urlParams.get("nombre") || urlParams.get("correo"));
+const ORIGIN_ACCOUNT = (function(){
+  const c=(urlParams.get("utm_campaign")||"").toLowerCase();
+  let acc = /^sara/.test(c) ? "sara" : /^juan/.test(c) ? "juan" : "";
+  try{ if(acc) localStorage.setItem(ORIGIN_KEY,acc); else acc=localStorage.getItem(ORIGIN_KEY)||""; }catch(e){}
+  return acc;
+})();
 const PREFILL_KEY = "mas_influencia_prefill";
 const PREFILL = (function(){
   const fromUrl = {
@@ -481,10 +513,13 @@ if (manychatContext.pid) {
   storeSet("mas_influencia_mc_pid", manychatContext.pid);
 }
 
+// Si llega desde el correo de la página web, no usamos datos de ManyChat guardados de otra visita.
 const MANYCHAT_CONTACT_ID =
-  manychatContext.contactId || storeGet("mas_influencia_mc_id") || "";
+  manychatContext.contactId || (PREFILL_FROM_URL ? "" : storeGet("mas_influencia_mc_id")) || "";
 const MANYCHAT_PAGE_ID =
-  manychatContext.pid || storeGet("mas_influencia_mc_pid") || "";
+  manychatContext.pid || (PREFILL_FROM_URL ? "" : storeGet("mas_influencia_mc_pid")) || "";
+// Cuenta de origen: primero el UTM; si no, la página de ManyChat (Sara 3909136, Juan 3908852).
+const SOURCE_ACCOUNT = ORIGIN_ACCOUNT || (MANYCHAT_PAGE_ID==="3909136" ? "sara" : MANYCHAT_PAGE_ID==="3908852" ? "juan" : "");
 
 // Versión 1 y 2 (antes de nov-2026): se conservan para abrir los enlaces de resultados ya enviados.
 const LEGACY_QUESTIONS = [
@@ -695,7 +730,7 @@ let winner = null;
 let answerChoices = [];
 let sharedView = false;
 let resultVersion = 3;
-let recipient = "sara";
+let recipient = "sara"; // se ajusta a SOURCE_ACCOUNT al mostrar el resultado
 let advancing = false;
 let detectedIg = "";
 let confirmedIg = "";
@@ -704,7 +739,7 @@ const PROGRESS_KEY = "mas_influencia_quiz_progress_v3";
 const PENDING_KEY = "mas_influencia_pending_lead";
 
 function show(id){
-  ["landing","quiz","detail","analyzing","capture","result"].forEach(x=>document.getElementById(x).classList.add("hidden"));
+  ["landing","quiz","detail","igq","analyzing","capture","result"].forEach(x=>document.getElementById(x).classList.add("hidden"));
   const el=document.getElementById(id);
   el.classList.remove("hidden");
   el.classList.remove("screen"); void el.offsetWidth; el.classList.add("screen");
@@ -800,10 +835,10 @@ function renderQuestion(){
   const q = questions[qIndex];
   document.getElementById("questionKicker").textContent = q.kicker;
   document.getElementById("questionTitle").textContent = q.title;
-  document.getElementById("progressText").textContent = `${qIndex+1}/${questions.length}`;
+  document.getElementById("progressText").textContent = `${qIndex+1}/${questions.length+1}`;
   const segs=document.getElementById("segs");
   segs.innerHTML="";
-  for(let i=0;i<questions.length;i++){ const s=document.createElement("i"); if(i<qIndex) s.className="on"; segs.appendChild(s); }
+  for(let i=0;i<questions.length+1;i++){ const s=document.createElement("i"); if(i<qIndex) s.className="on"; segs.appendChild(s); }
   const back=document.getElementById("backBtn");
   back.setAttribute("aria-hidden", qIndex===0 ? "true" : "false");
   back.tabIndex = qIndex===0 ? -1 : 0;
@@ -880,17 +915,28 @@ function detailBack(){
   show("quiz"); renderQuestion();
 }
 function finishQuiz(){
-  show("analyzing");
   resultVersion=3;
   winner = pickWinner(scores,answerChoices,3);
   storeDel(PROGRESS_KEY);
+  showIgStep();
+}
+// Después de la pregunta 9: analizar y mostrar el resultado (o pedir los datos si no los tenemos).
+function goToResults(){
+  show("analyzing");
   setTimeout(()=>{
     const p=profiles[winner];
     document.getElementById("teaserTitle").textContent=PROFILE_NAMES[winner];
     document.getElementById("teaserText").textContent=p.teaser;
-    showIgStep();
+    if(prefillIsComplete()){ document.getElementById("leadForm").requestSubmit(); return; }
+    document.getElementById("contactStep").classList.remove("hidden");
     show("capture");
   },1500);
+}
+function igBack(){
+  if(needsDetail()){ showDetail(); return; }
+  applyChoices(answerChoices.slice(0,-1));
+  saveProgress();
+  show("quiz"); renderQuestion();
 }
 
 // ---------- Instagram ----------
@@ -947,7 +993,7 @@ document.getElementById("igForm").addEventListener("submit",(e)=>{
   if(!clean){ document.getElementById("instagram").focus(); return; }
   document.getElementById("instagram").value=clean;
   confirmedIg=clean;
-  showContactStep();
+  goToResults();
 });
 
 // Si la persona llega desde ManyChat, preguntamos su usuario a ManyChat.
@@ -966,54 +1012,22 @@ function prefetchInstagram(){
     .catch(()=>"");
 }
 function showIgStep(){
-  document.getElementById("contactStep").classList.add("hidden");
-  document.getElementById("igStep").classList.remove("hidden");
-  const form=document.getElementById("igForm");
-  const confirm=document.getElementById("igConfirm");
-  if(detectedIg && !confirmedIg){
-    document.getElementById("igConfirmName").textContent="@"+detectedIg;
-    confirm.classList.remove("hidden");
-    form.classList.add("hidden");
-  } else {
-    confirm.classList.add("hidden");
-    form.classList.remove("hidden");
-    if(confirmedIg) document.getElementById("instagram").value=confirmedIg;
-    updateIgUi(false);
-  }
-  if(igLookup && !detectedIg && !confirmedIg){
-    igLookup.then(u=>{
-      const stillHere=!document.getElementById("igStep").classList.contains("hidden");
-      const untouched=!document.getElementById("instagram").value.trim();
-      if(u && stillHere && untouched && !confirmedIg) showIgStep();
-    });
-  }
-}
-function acceptDetectedIg(){ confirmedIg=detectedIg; document.getElementById("instagram").value=detectedIg; showContactStep(); }
-function rejectDetectedIg(){
-  detectedIg="";
-  document.getElementById("igConfirm").classList.add("hidden");
-  document.getElementById("igForm").classList.remove("hidden");
-  document.getElementById("instagram").value="";
+  const input=document.getElementById("instagram");
+  if(!input.value.trim()) input.value=confirmedIg||detectedIg||"";
   updateIgUi(false);
-  document.getElementById("instagram").focus();
+  show("igq");
+  if(igLookup && !input.value.trim()){
+    igLookup.then(u=>{ if(u && !input.value.trim()){ input.value=u; updateIgUi(false); } });
+  }
 }
+function acceptDetectedIg(){ confirmedIg=detectedIg; document.getElementById("instagram").value=detectedIg; goToResults(); }
 function prefillIsComplete(){
   if(!PREFILL) return false;
   const name=document.getElementById("name").value.trim();
   const email=document.getElementById("email").value.trim();
   return name.length>=2 && !emailProblem(email) && !readWhatsapp().error;
 }
-function showContactStep(){
-  if(prefillIsComplete()){
-    const btn=document.querySelector("#igForm button[type=submit]");
-    if(btn){ btn.disabled=true; btn.textContent="Desbloqueando tu diagnóstico…"; }
-    document.getElementById("leadForm").requestSubmit();
-    return;
-  }
-  document.getElementById("igStep").classList.add("hidden");
-  document.getElementById("contactStep").classList.remove("hidden");
-  window.scrollTo({top:0,behavior:"smooth"});
-}
+function showContactStep(){ goToResults(); }
 
 // ---------- Correo ----------
 const EMAIL_DOMAINS=["gmail.com","hotmail.com","outlook.com","yahoo.com","icloud.com","live.com","hotmail.es","yahoo.es","outlook.es","msn.com","me.com","protonmail.com"];
@@ -1125,10 +1139,6 @@ function readWhatsapp(){
   if(PREFILL.name) document.getElementById("name").value=PREFILL.name;
   if(PREFILL.email) document.getElementById("email").value=PREFILL.email;
   if(PREFILL.whatsapp) document.getElementById("whatsapp").value=PREFILL.whatsapp;
-  if(prefillIsComplete()){
-    document.getElementById("igNote").textContent="Último paso";
-    document.getElementById("igWhy").classList.remove("hidden");
-  }
 })();
 
 // ---------- Envío del lead ----------
@@ -1274,14 +1284,21 @@ function renderResult(){
   });
   document.getElementById("ctaButton").href=DESTINATION_URL;
   document.querySelectorAll("[data-cal]").forEach(a=>a.href=DESTINATION_URL);
+  if(SOURCE_ACCOUNT && !sharedView) recipient=SOURCE_ACCOUNT;
   pickRecipient(recipient);
+  const known=!!SOURCE_ACCOUNT && !sharedView;
+  document.querySelector("#contactBlock .who").classList.toggle("hidden",known);
+  const pn=recipient==="sara"?"Sara":"Juan";
+  document.getElementById("contactText").textContent = known
+    ? "Copia tu mensaje y envíaselo a "+pn+" por Instagram. Va con el enlace a tu resultado para que lo revise contigo."
+    : "Envíale tu resultado a Juan o a Sara por Instagram y te ayudan a entender por dónde empezar.";
   setContactMode();
 }
 
 function restartQuiz(){
   history.replaceState(null, "", location.pathname + location.search);
   sharedView=false;leadSubmitInProgress=false;resultVersion=3;questions=QUESTIONS_V3;detailText="";detailLevel=-1;
-  const ib=document.querySelector("#igForm button[type=submit]"); if(ib){ ib.disabled=false; ib.textContent="Continuar"; }
+  document.getElementById("contactStep").classList.add("hidden");
   const sb=document.getElementById("submitBtn"); sb.disabled=false; sb.innerHTML='<svg class="ico"><use href="#i-unlock"/></svg> Ver mi diagnóstico completo';
   chatAccount="";
   resetSendSteps();
@@ -1309,6 +1326,7 @@ function setContactMode(){
   const qualified=isQualified();
   const fn=firstName();
   document.getElementById("callBlock").classList.toggle("hidden",!qualified);
+  document.getElementById("videoBlock").classList.toggle("hidden",qualified||sharedView);
   document.getElementById("callTitle").textContent=(fn?fn+", c":"C")+"omo dijiste que esto es prioridad, ¿lo revisamos juntos?";
   document.getElementById("chatRow").classList.toggle("hidden",!qualified);
   document.getElementById("chatCard").classList.toggle("hidden",qualified);
@@ -1377,7 +1395,7 @@ function buildShareMessage(){
   }
   return "Hola, "+person+" 👋\n\n"+(about?about+"\n\n":"")+
     "Hice el diagnóstico de +Influencia y mi resultado fue: "+PROFILE_NAMES[winner]+".\n\n"+
-    "Aquí están mis respuestas: "+resultShareUrl()+"\n\n"+
+    "Ya hice mi test y quisiera que me ayudaras a revisarlo. Aquí está mi resultado: "+resultShareUrl()+"\n\n"+
     "¿Me ayudas a entender por dónde empezar?";
 }
 function pickRecipient(who){
@@ -1440,6 +1458,11 @@ function copyStep(){
     hint.textContent="Pégalo y envía. ¿No se abrió el chat? Vuelve aquí y toca otra vez.";
   }
 }
+
+document.querySelectorAll(".yt-lite").forEach(el=>{
+  const play=()=>{ if(el.querySelector("iframe")) return; const f=document.createElement("iframe"); f.src="https://www.youtube-nocookie.com/embed/"+el.dataset.id+"?autoplay=1&rel=0&modestbranding=1"; f.allow="autoplay; encrypted-media; picture-in-picture; fullscreen"; f.allowFullscreen=true; f.title="Video"; el.appendChild(f); };
+  el.addEventListener("click",play); el.addEventListener("keydown",e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); play(); } });
+});
 
 // ---------- Resultado compartido (enlace con #resultado=) ----------
 function restoreSharedResult(){
