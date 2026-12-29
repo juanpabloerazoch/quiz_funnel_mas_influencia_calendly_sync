@@ -188,7 +188,7 @@ details.step .body{padding:0 14px 16px 54px;font-size:14.5px;line-height:1.55;co
 .option.picked .emo{background:var(--gold);color:var(--bg)}
 .qemoji{font-size:34px;line-height:1;margin-bottom:10px;animation:pop .45s ease}
 @keyframes pop{from{opacity:0;transform:scale(.5)}60%{transform:scale(1.15)}to{opacity:1;transform:none}}
-.qphoto{width:100%;height:100px;object-fit:cover;object-position:center 60%;border-radius:18px;border:1px solid var(--gold-line);margin-bottom:16px;display:block}
+.qphoto{width:100%;height:136px;object-fit:cover;object-position:center 30%;border-radius:18px;border:1px solid var(--gold-line);margin-bottom:16px;display:block}
 .photo{width:100%;border-radius:20px;display:block;border:1px solid var(--gold-line)}
 .badge{width:76px;height:76px;font-size:40px}
 </style>
@@ -866,7 +866,7 @@ function renderQuestion(){
   document.getElementById("progressText").textContent = `${qIndex+1}/${questions.length+1}`;
   document.getElementById("qEmoji").textContent=Q_EMOJI[qIndex]||"";
   const ph=document.getElementById("qPhoto");
-  if(Q_PHOTO[qIndex]){ ph.src=Q_PHOTO[qIndex]; ph.classList.remove("hidden"); } else ph.classList.add("hidden");
+  if(Q_PHOTO[qIndex]){ ph.src=Q_PHOTO[qIndex]; ph.style.objectPosition=qIndex===2?"center 85%":""; ph.classList.remove("hidden"); } else ph.classList.add("hidden");
   const segs=document.getElementById("segs");
   segs.innerHTML="";
   for(let i=0;i<questions.length+1;i++){ const s=document.createElement("i"); if(i<qIndex) s.className="on"; segs.appendChild(s); }
