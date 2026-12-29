@@ -176,6 +176,21 @@ details.step .body{padding:0 14px 16px 54px;font-size:14.5px;line-height:1.55;co
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 .footer{margin-top:36px;text-align:center;font-size:12px;color:#5f648c}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* Portada con foto */
+.herophoto{position:relative;margin:-24px -18px 20px;min-height:370px;display:flex;align-items:flex-end;background:url(img/juan-y-sara.jpg) center top/cover}
+.herophoto::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(11,14,38,0) 40%,rgba(11,14,38,.82) 68%,var(--bg) 100%)}
+.herophoto .over{position:relative;z-index:1;padding:0 18px}
+.herophoto h1{margin:0;text-shadow:0 2px 14px rgba(0,0,0,.55)}
+.pill{display:inline-block;background:var(--gold);color:var(--bg);font-weight:800;font-size:12px;letter-spacing:.06em;border-radius:99px;padding:6px 12px;margin-bottom:12px}
+.byline{font-size:13.5px;color:var(--soft);margin:14px 0 0;text-align:center}
+.emo{font-size:20px;line-height:1;width:40px;height:40px;border-radius:12px;background:var(--line);display:flex;align-items:center;justify-content:center;flex:none}
+.option{align-items:center}
+.option.picked .emo{background:var(--gold);color:var(--bg)}
+.qemoji{font-size:34px;line-height:1;margin-bottom:10px;animation:pop .45s ease}
+@keyframes pop{from{opacity:0;transform:scale(.5)}60%{transform:scale(1.15)}to{opacity:1;transform:none}}
+.qphoto{width:100%;height:100px;object-fit:cover;object-position:center 60%;border-radius:18px;border:1px solid var(--gold-line);margin-bottom:16px;display:block}
+.photo{width:100%;border-radius:20px;display:block;border:1px solid var(--gold-line)}
+.badge{width:76px;height:76px;font-size:40px}
 </style>
 </head>
 <body>
@@ -206,20 +221,21 @@ details.step .body{padding:0 14px 16px 54px;font-size:14.5px;line-height:1.55;co
 
   <!-- Portada -->
   <section id="landing" class="screen">
-    <div class="eyebrow">Diagnóstico gratuito</div>
-    <h1>¿Qué está frenando tu <em>propósito</em> hoy?</h1>
-    <p>8 preguntas para descubrir tu principal cuello de botella y cuál es tu siguiente paso.</p>
-    <div class="card authors">
-      <div class="avatars"><div class="avatar">J</div><div class="avatar">S</div></div>
-      <div class="txt">Creado por Juan y Sara<br><span>Mentores de +Influencia</span></div>
+    <div class="herophoto" role="img" aria-label="Juan y Sara, mentores de +Influencia">
+      <div class="over">
+        <span class="pill">✨ DIAGNÓSTICO GRATIS · ANTES DE TU 2027</span>
+        <h1>¿Qué está frenando tu <em>propósito</em> hoy?</h1>
+      </div>
     </div>
+    <p>🔥 8 preguntas para descubrir qué te tiene en el mismo lugar y cuál es tu siguiente paso.</p>
     <ul class="checks">
-      <li><svg class="ico"><use href="#i-check"/></svg>Tu perfil entre 4 posibles</li>
-      <li><svg class="ico"><use href="#i-check"/></svg>Un roadmap de 3 pasos</li>
-      <li><svg class="ico"><use href="#i-check"/></svg>Lo puedes revisar con Juan o Sara</li>
+      <li>🧭 Tu perfil entre 4 posibles</li>
+      <li>🗺️ Una ruta de 3 pasos para ti</li>
+      <li>🤝 Lo puedes revisar con Juan o Sara</li>
     </ul>
     <button id="startBtn" class="btn" type="button" onclick="startQuiz()">Empezar diagnóstico <svg class="ico"><use href="#i-arrow-r"/></svg></button>
     <button id="resumeBtn" class="link resume hidden" type="button" onclick="startOver()">Empezar de nuevo</button>
+    <p class="byline">Creado por <b>Juan y Sara</b> · Mentores de +Influencia</p>
   </section>
 
   <!-- Preguntas -->
@@ -229,6 +245,8 @@ details.step .body{padding:0 14px 16px 54px;font-size:14.5px;line-height:1.55;co
       <div class="segs" id="segs" aria-hidden="true"></div>
       <span class="qcount" id="progressText" aria-live="polite">1/8</span>
     </div>
+    <img id="qPhoto" class="qphoto hidden" alt="Alumnos de la Sala +Influencia">
+    <div id="qEmoji" class="qemoji" aria-hidden="true"></div>
     <div class="eyebrow" id="questionKicker">Tu situación actual</div>
     <h2 id="questionTitle"></h2>
     <div id="options" class="options" role="list"></div>
@@ -281,6 +299,7 @@ details.step .body{padding:0 14px 16px 54px;font-size:14.5px;line-height:1.55;co
 
   <!-- Analizando -->
   <section id="analyzing" class="screen hidden center">
+    <div class="qemoji" aria-hidden="true">🔎</div>
     <div class="loader" aria-hidden="true"></div>
     <div class="eyebrow">Analizando tus respuestas</div>
     <h2>Estamos identificando tu cuello de botella principal</h2>
@@ -289,6 +308,7 @@ details.step .body{padding:0 14px 16px 54px;font-size:14.5px;line-height:1.55;co
 
   <!-- Datos: paso 1 Instagram -->
   <section id="capture" class="screen hidden">
+    <img class="photo" src="img/guatape-penol.webp" alt="Alumnos de +Influencia en Guatapé" style="margin-bottom:14px">
     <div class="teaser">
       <div class="eyebrow">Adelanto de tu resultado</div>
       <strong id="teaserTitle"></strong>
@@ -338,7 +358,7 @@ details.step .body{padding:0 14px 16px 54px;font-size:14.5px;line-height:1.55;co
   <!-- Resultado -->
   <section id="result" class="screen hidden">
     <div class="hero">
-      <div class="badge" aria-hidden="true"><svg class="ico"><use id="resultIcon" href="#i-clarity"/></svg></div>
+      <div class="badge" id="resultEmoji" aria-hidden="true">🧭</div>
       <div class="eyebrow" id="resultKicker">Tu perfil es</div>
       <h2 id="resultTitle"></h2>
       <p id="resultIntro"></p>
@@ -347,12 +367,12 @@ details.step .body{padding:0 14px 16px 54px;font-size:14.5px;line-height:1.55;co
     <p id="sharedNotice" class="hint hidden">Resultado compartido · Las respuestas aparecen abajo.</p>
 
     <div class="section">
-      <div class="label">Dónde está tu mayor bloqueo</div>
+      <div class="label">📊 Dónde está tu mayor bloqueo</div>
       <div class="bars" id="scoreBars"></div>
     </div>
 
     <div class="section">
-      <div class="label">Tu roadmap de 3 pasos</div>
+      <div class="label">🗺️ Tu ruta de 3 pasos</div>
       <div id="roadmap" class="steps"></div>
       <div class="hint">Toca cada paso para ver el detalle</div>
     </div>
@@ -360,7 +380,8 @@ details.step .body{padding:0 14px 16px 54px;font-size:14.5px;line-height:1.55;co
     <!-- Prospecto calificado: invitación destacada a la llamada -->
     <div class="section hidden" id="callBlock">
       <div class="callcard">
-        <div class="eyebrow" style="margin:0">Tu siguiente paso</div>
+        <img class="photo" src="img/guatape-cima.webp" alt="Alumnos de +Influencia con Juan" style="height:190px;object-fit:cover;margin-bottom:14px">
+        <div class="eyebrow" style="margin:0">🚀 Tu siguiente paso</div>
         <h3 id="callTitle">Como dijiste que esto es prioridad, ¿lo revisamos juntos?</h3>
         <p>Reserva una llamada de diagnóstico con Juan y Sara. Sales con claridad sobre tu siguiente paso.</p>
         <a class="btn" href="https://calendly.com/masinfluencia-info/mentoria-de-claridad-influencia-con-juan-y-sar-clone" target="_blank" rel="noopener" data-cal><svg class="ico"><use href="#i-cal"/></svg> Reservar mi llamada</a>
@@ -735,6 +756,13 @@ let advancing = false;
 let detectedIg = "";
 let confirmedIg = "";
 
+const Q_EMOJI = ["🪞","🙏","🚧","⏳","🤫","🗓️","🔥","💼"];
+const OPT_EMOJI = [
+  ["🧭","⏰","🎁","🎭"],["🕊️","🦁","🌱","🔀"],["🌀","😰","💡","🤖"],["🌤️","📆","🗓️","✋"],
+  ["👀","🎒","📣","✨"],["😤","😔","💔","🕳️"],["🚀","🔍","😟","🌎"],["👩‍💼","🏪","🧑‍🏫","💻","📚","🔄"]
+];
+const Q_PHOTO = {0:"img/guatape-sombrillas.webp",2:"img/guatape-penol.webp",4:"img/retiro-equipo.webp",6:"img/guatape-cima.webp"};
+const PROFILE_EMOJI = {clarity:"🧭",action:"⚡",influence:"📣",alignment:"🎯"};
 const PROGRESS_KEY = "mas_influencia_quiz_progress_v3";
 const PENDING_KEY = "mas_influencia_pending_lead";
 
@@ -836,6 +864,9 @@ function renderQuestion(){
   document.getElementById("questionKicker").textContent = q.kicker;
   document.getElementById("questionTitle").textContent = q.title;
   document.getElementById("progressText").textContent = `${qIndex+1}/${questions.length+1}`;
+  document.getElementById("qEmoji").textContent=Q_EMOJI[qIndex]||"";
+  const ph=document.getElementById("qPhoto");
+  if(Q_PHOTO[qIndex]){ ph.src=Q_PHOTO[qIndex]; ph.classList.remove("hidden"); } else ph.classList.add("hidden");
   const segs=document.getElementById("segs");
   segs.innerHTML="";
   for(let i=0;i<questions.length+1;i++){ const s=document.createElement("i"); if(i<qIndex) s.className="on"; segs.appendChild(s); }
@@ -850,7 +881,7 @@ function renderQuestion(){
     b.type="button";
     b.className="option";
     b.setAttribute("role","listitem");
-    const key=document.createElement("span"); key.className="key"; key.textContent="ABCDE"[i];
+    const key=document.createElement("span"); key.className="emo"; key.setAttribute("aria-hidden","true"); key.textContent=OPT_EMOJI[qIndex][i];
     const txt=document.createElement("span"); txt.textContent=o.t;
     b.append(key,txt);
     b.onclick=()=>chooseOption(i,o,b);
@@ -862,7 +893,7 @@ function chooseOption(i,o,el){
   advancing=true;
   document.getElementById("options").classList.add("locked");
   el.classList.add("picked");
-  el.querySelector(".key").innerHTML='<svg class="ico"><use href="#i-check"/></svg>';
+  el.querySelector(".emo").innerHTML='<svg class="ico"><use href="#i-check"/></svg>';
   const segs=document.getElementById("segs").children;
   if(segs[qIndex]) segs[qIndex].className="on";
   answerChoices.push(i);
@@ -1245,7 +1276,7 @@ function renderResult(){
   document.getElementById("resultKicker").textContent = fn ? fn+", tu perfil es" : (sharedView ? "Perfil" : "Tu perfil es");
   document.getElementById("resultTitle").textContent=PROFILE_NAMES[winner];
   document.getElementById("resultIntro").textContent=p.intro;
-  document.getElementById("resultIcon").setAttribute("href","#i-"+winner);
+  document.getElementById("resultEmoji").textContent=PROFILE_EMOJI[winner];
   const since=document.getElementById("resultSince");
   const durationChoice=answerChoices[3];
   const line=DURATION_LINES[durationChoice]||"";
