@@ -188,7 +188,7 @@ details.step .body{padding:0 14px 16px 54px;font-size:14.5px;line-height:1.55;co
 .option.picked .emo{background:var(--gold);color:var(--bg)}
 .qemoji{font-size:34px;line-height:1;margin-bottom:10px;animation:pop .45s ease}
 @keyframes pop{from{opacity:0;transform:scale(.5)}60%{transform:scale(1.15)}to{opacity:1;transform:none}}
-.qphoto{width:100%;height:136px;object-fit:cover;object-position:center 30%;border-radius:18px;border:1px solid var(--gold-line);margin-bottom:16px;display:block}
+.qphoto{width:100%;height:160px;object-fit:cover;object-position:center;border-radius:18px;border:1px solid var(--gold-line);margin-bottom:16px;display:block}
 .photo{width:100%;border-radius:20px;display:block;border:1px solid var(--gold-line)}
 .badge{width:76px;height:76px;font-size:40px}
 </style>
@@ -245,7 +245,7 @@ details.step .body{padding:0 14px 16px 54px;font-size:14.5px;line-height:1.55;co
       <div class="segs" id="segs" aria-hidden="true"></div>
       <span class="qcount" id="progressText" aria-live="polite">1/8</span>
     </div>
-    <img id="qPhoto" class="qphoto hidden" alt="Alumnos de la Sala +Influencia">
+    <img id="qPhoto" class="qphoto hidden" alt="">
     <div id="qEmoji" class="qemoji" aria-hidden="true"></div>
     <div class="eyebrow" id="questionKicker">Tu situación actual</div>
     <h2 id="questionTitle"></h2>
@@ -761,7 +761,7 @@ const OPT_EMOJI = [
   ["🧭","⏰","🎁","🎭"],["🕊️","🦁","🌱","🔀"],["🌀","😰","💡","🤖"],["🌤️","📆","🗓️","✋"],
   ["👀","🎒","📣","✨"],["😤","😔","💔","🕳️"],["🚀","🔍","😟","🌎"],["👩‍💼","🏪","🧑‍🏫","💻","📚","🔄"]
 ];
-const Q_PHOTO = {0:"img/guatape-sombrillas.webp",2:"img/guatape-penol.webp",4:"img/retiro-equipo.webp",6:"img/guatape-cima.webp"};
+const Q_PHOTO = [1,2,3,4,5,6,7,8].map(n=>"img/q"+n+".jpg");
 const PROFILE_EMOJI = {clarity:"🧭",action:"⚡",influence:"📣",alignment:"🎯"};
 const PROGRESS_KEY = "mas_influencia_quiz_progress_v3";
 const PENDING_KEY = "mas_influencia_pending_lead";
@@ -866,7 +866,7 @@ function renderQuestion(){
   document.getElementById("progressText").textContent = `${qIndex+1}/${questions.length+1}`;
   document.getElementById("qEmoji").textContent=Q_EMOJI[qIndex]||"";
   const ph=document.getElementById("qPhoto");
-  if(Q_PHOTO[qIndex]){ ph.src=Q_PHOTO[qIndex]; ph.style.objectPosition=qIndex===2?"center 85%":""; ph.classList.remove("hidden"); } else ph.classList.add("hidden");
+  if(Q_PHOTO[qIndex]){ ph.src=Q_PHOTO[qIndex]; ph.classList.remove("hidden"); } else ph.classList.add("hidden");
   const segs=document.getElementById("segs");
   segs.innerHTML="";
   for(let i=0;i<questions.length+1;i++){ const s=document.createElement("i"); if(i<qIndex) s.className="on"; segs.appendChild(s); }
