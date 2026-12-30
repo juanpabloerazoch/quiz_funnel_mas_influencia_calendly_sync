@@ -907,7 +907,7 @@ function startQuiz(){
   const saved=loadProgress();
   if(saved) applyChoices(saved); else { applyChoices([]); }
   prefetchInstagram();
-  if(!visitorName){ askName(); return; }
+  if(!saved || !visitorName){ askName(); return; }
   show("quiz"); renderQuestion();
 }
 function startOver(){
