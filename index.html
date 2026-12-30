@@ -239,6 +239,19 @@ details.step .body{padding:0 14px 16px 54px;font-size:14.5px;line-height:1.55;co
     <p class="byline">Creado por <b>Juan y Sara</b> · Mentores de +Influencia</p>
   </section>
 
+  <!-- Nombre, antes de empezar -->
+  <section id="nameq" class="screen hidden">
+    <div class="qemoji" aria-hidden="true">👋</div>
+    <div class="eyebrow">Antes de empezar</div>
+    <h2>¿Cómo te llamas?</h2>
+    <form id="nameForm" novalidate>
+      <label for="firstNameIn" class="sr">Tu nombre</label>
+      <input id="firstNameIn" placeholder="Tu nombre" autocomplete="given-name" autocapitalize="words" enterkeyhint="go" maxlength="60" aria-describedby="firstNameMsg" />
+      <div id="firstNameMsg" class="msg err" role="status"></div>
+      <button class="btn" type="submit" style="margin-top:18px">Continuar <svg class="ico"><use href="#i-arrow-r"/></svg></button>
+    </form>
+  </section>
+
   <!-- Preguntas -->
   <section id="quiz" class="screen hidden">
     <div class="qhead">
@@ -762,13 +775,40 @@ const OPT_EMOJI = [
   ["🧭","⏰","🎁","🎭"],["🕊️","🦁","🌱","🔀"],["🌀","😰","💡","🤖"],["🌤️","📆","🗓️","✋"],
   ["👀","🎒","📣","✨"],["😤","😔","💔","🕳️"],["🚀","🔍","😟","🌎"],["👩‍💼","🏪","🧑‍🏫","💻","📚","🔄"]
 ];
-const Q_PHOTO = [1,2,3,4,5,6,7,8].map(n=>"img/q"+n+".jpg");
+// Imagen de cada pregunta según el nombre: mujer (q), hombre (h) o sin personas (n).
+const NAME_KEY = "mas_influencia_nombre";
+let visitorName = "";
+const sinTildes = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+
+const H = new Set(['juan', 'jose', 'luis', 'carlos', 'jorge', 'pedro', 'miguel', 'angel', 'david', 'daniel', 'andres', 'felipe', 'santiago', 'sebastian', 'mateo', 'nicolas', 'diego', 'camilo', 'alejandro', 'fernando', 'ricardo', 'eduardo', 'javier', 'manuel', 'rafael', 'oscar', 'sergio', 'mario', 'pablo', 'jesus', 'samuel', 'gabriel', 'esteban', 'cristian', 'christian', 'kevin', 'brayan', 'bryan', 'jhon', 'john', 'jonathan', 'jairo', 'julian', 'hector', 'hugo', 'ivan', 'victor', 'william', 'wilson', 'edgar', 'edwin', 'elias', 'isaac', 'moises', 'josue', 'joshua', 'noe', 'caleb', 'abraham', 'adrian', 'alberto', 'alfredo', 'armando', 'arturo', 'cesar', 'enrique', 'ernesto', 'fabian', 'francisco', 'german', 'gustavo', 'guillermo', 'jaime', 'leonardo', 'lucas', 'luca', 'marcos', 'martin', 'mauricio', 'nelson', 'omar', 'orlando', 'ramiro', 'raul', 'roberto', 'rodrigo', 'ruben', 'santos', 'simon', 'tomas', 'vicente', 'yeison', 'jeison', 'johan', 'steven', 'stiven', 'anderson', 'dylan', 'thiago', 'emmanuel', 'benjamin', 'matias', 'joel', 'ismael', 'aaron', 'efrain', 'ezequiel', 'gerardo', 'giovanni', 'harold', 'jhonatan', 'leandro', 'lorenzo', 'maximiliano', 'rene', 'saul', 'timoteo', 'zacarias', 'ariel', 'rey']);
+const M = new Set(['maria', 'ana', 'laura', 'sara', 'sofia', 'valentina', 'camila', 'daniela', 'carolina', 'paola', 'andrea', 'natalia', 'juliana', 'catalina', 'claudia', 'patricia', 'diana', 'luz', 'carmen', 'rosa', 'marta', 'martha', 'lucia', 'isabel', 'sandra', 'monica', 'liliana', 'adriana', 'gloria', 'esperanza', 'alejandra', 'angela', 'viviana', 'yohana', 'johana', 'yuli', 'yulieth', 'paula', 'karen', 'karina', 'katherine', 'lorena', 'mariana', 'melissa', 'nathalia', 'sharon', 'stephany', 'tatiana', 'veronica', 'vanessa', 'yesenia', 'ximena', 'rocio', 'raquel', 'ruth', 'esther', 'noemi', 'miriam', 'abigail', 'priscila', 'sarai', 'lidia', 'elizabeth', 'beatriz', 'consuelo', 'dolores', 'mercedes', 'pilar', 'soledad', 'milagros', 'jazmin', 'ingrid', 'maribel', 'marisol', 'nancy', 'olga', 'sonia', 'silvia', 'susana', 'teresa', 'yolanda', 'luisa', 'ines', 'irene', 'eva', 'lina', 'nora', 'norma', 'flor', 'dayana', 'leidy', 'lady', 'kelly', 'jessica', 'jennifer', 'shirley']);
+// Nombres que valen para ambos o que no se pueden asegurar: imagen neutra.
+const N = new Set(['alex', 'cris', 'dani', 'noel', 'guadalupe', 'jesse', 'sasha', 'nicola', 'yael', 'camille', 'taylor', 'jordan', 'charlie', 'robin', 'sam', 'angel', 'ariel', 'rene', 'andy', 'jean', 'luca', 'ale', 'nico', 'mili', 'gabi']);
+// «Angel», «Ariel» y «René» se usan para ambos géneros: quedan neutros.
+for (const x of ['angel', 'ariel', 'rene', 'luca']) H.delete(x);
+
+// Devuelve 'h' (hombre), 'm' (mujer) o 'n' (no se sabe).
+function generoDeNombre(nombre) {
+  const n = sinTildes(String(nombre || '').split(/\s+/)[0]).replace(/[^a-zñ]/g, '');
+  if (n.length < 2) return 'n';
+  if (N.has(n)) return 'n';
+  if (H.has(n)) return 'h';
+  if (M.has(n)) return 'm';
+  return 'n'; // desconocido: sin persona, mejor no arriesgar
+}
+
+function questionImage(i){
+  const n=i+1, g=generoDeNombre(visitorName);
+  if(n===4 || n===8 || g==="m") return "img/q"+n+".jpg";
+  if(g==="h" && [1,2,3,5].includes(n)) return "img/h"+n+".jpg";
+  return "img/n"+n+".jpg";
+}
 const PROFILE_EMOJI = {clarity:"🧭",action:"⚡",influence:"📣",alignment:"🎯"};
 const PROGRESS_KEY = "mas_influencia_quiz_progress_v3";
 const PENDING_KEY = "mas_influencia_pending_lead";
 
 function show(id){
-  ["landing","quiz","detail","igq","analyzing","capture","result"].forEach(x=>document.getElementById(x).classList.add("hidden"));
+  ["landing","nameq","quiz","detail","igq","analyzing","capture","result"].forEach(x=>document.getElementById(x).classList.add("hidden"));
   const el=document.getElementById(id);
   el.classList.remove("hidden");
   el.classList.remove("screen"); void el.offsetWidth; el.classList.add("screen");
@@ -845,11 +885,29 @@ function setupLanding(){
 
 // ---------- Quiz ----------
 function resetDetail(){ detailText=""; detailLevel=-1; detailFor=-1; }
+function setName(v){
+  visitorName=v;
+  storeSet(NAME_KEY,v);
+  document.getElementById("name").value=v;
+}
+function askName(){
+  document.getElementById("firstNameIn").value=visitorName;
+  document.getElementById("firstNameMsg").textContent="";
+  show("nameq");
+}
+document.getElementById("nameForm").addEventListener("submit",(e)=>{
+  e.preventDefault();
+  const v=document.getElementById("firstNameIn").value.trim().replace(/\s+/g," ");
+  if(v.length<2){ document.getElementById("firstNameMsg").textContent="Escribe tu nombre para continuar."; return; }
+  setName(v);
+  show("quiz"); renderQuestion();
+});
 function startQuiz(){
   resetDetail();
   const saved=loadProgress();
   if(saved) applyChoices(saved); else { applyChoices([]); }
   prefetchInstagram();
+  if(!visitorName){ askName(); return; }
   show("quiz"); renderQuestion();
 }
 function startOver(){
@@ -857,7 +915,7 @@ function startOver(){
   storeDel(PROGRESS_KEY);
   applyChoices([]);
   prefetchInstagram();
-  show("quiz"); renderQuestion();
+  askName();
 }
 function renderQuestion(){
   advancing=false;
@@ -867,7 +925,7 @@ function renderQuestion(){
   document.getElementById("progressText").textContent = `${qIndex+1}/${questions.length+1}`;
   document.getElementById("qEmoji").textContent=Q_EMOJI[qIndex]||"";
   const ph=document.getElementById("qPhoto");
-  if(Q_PHOTO[qIndex]){ ph.src=Q_PHOTO[qIndex]; ph.classList.remove("hidden"); } else ph.classList.add("hidden");
+  ph.src=questionImage(qIndex); ph.classList.remove("hidden");
   const segs=document.getElementById("segs");
   segs.innerHTML="";
   for(let i=0;i<questions.length+1;i++){ const s=document.createElement("i"); if(i<qIndex) s.className="on"; segs.appendChild(s); }
@@ -1531,6 +1589,8 @@ function restoreSharedResult(){
   document.getElementById("sharedAnswers").classList.remove("hidden");
   return true;
 }
+visitorName=(PREFILL && PREFILL.name) || storeGet(NAME_KEY) || "";
+if(visitorName && !document.getElementById("name").value) document.getElementById("name").value=visitorName;
 if(!restoreSharedResult()) setupLanding();
 retryPendingLead();
 </script>
