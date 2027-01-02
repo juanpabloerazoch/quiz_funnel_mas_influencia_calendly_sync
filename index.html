@@ -807,7 +807,16 @@ const PROFILE_EMOJI = {clarity:"🧭",action:"⚡",influence:"📣",alignment:"�
 const PROGRESS_KEY = "mas_influencia_quiz_progress_v3";
 const PENDING_KEY = "mas_influencia_pending_lead";
 
+// Cuenta en qué paso va cada visita (solo el nombre del paso y un código al azar) para ver dónde se quedan.
+const PASO_SID = (()=>{ try{ let s=sessionStorage.getItem("mi_paso_sid"); if(!s){ s=Math.random().toString(36).slice(2,14)+Date.now().toString(36); sessionStorage.setItem("mi_paso_sid",s); } return s; }catch(e){ return Math.random().toString(36).slice(2,14)+Date.now().toString(36); } })();
+const pasosVistos = {};
+function contarPaso(paso){
+  if(pasosVistos[paso] || location.hostname!=="quizfunnelmasinfluenciacalendlysync.vercel.app") return;
+  pasosVistos[paso]=true;
+  try{ fetch("https://apps.masinfluenciauniversity.com/api/embudo",{method:"POST",mode:"no-cors",keepalive:true,body:JSON.stringify({sid:PASO_SID,paso})}).catch(()=>{}); }catch(e){}
+}
 function show(id){
+  if(["nameq","detail","igq","capture","result"].includes(id)) contarPaso(id);
   ["landing","nameq","quiz","detail","igq","analyzing","capture","result"].forEach(x=>document.getElementById(x).classList.add("hidden"));
   const el=document.getElementById(id);
   el.classList.remove("hidden");
@@ -919,6 +928,7 @@ function startOver(){
 }
 function renderQuestion(){
   advancing=false;
+  contarPaso("p"+(qIndex+1));
   const q = questions[qIndex];
   document.getElementById("questionKicker").textContent = q.kicker;
   document.getElementById("questionTitle").textContent = q.title;
@@ -1569,6 +1579,7 @@ function restoreSharedResult(){
   resultVersion=version;
   applyChoices(choices);
   winner=pickWinner(scores,answerChoices,version);
+  pasosVistos.result=true; // abrir un resultado compartido no cuenta como paso
   renderResult();show("result");
   document.getElementById("topHint").textContent="Resultado compartido";
   document.getElementById("sharedNotice").classList.remove("hidden");
@@ -1591,7 +1602,7 @@ function restoreSharedResult(){
 }
 visitorName=(PREFILL && PREFILL.name) || storeGet(NAME_KEY) || "";
 if(visitorName && !document.getElementById("name").value) document.getElementById("name").value=visitorName;
-if(!restoreSharedResult()) setupLanding();
+if(!restoreSharedResult()){ setupLanding(); contarPaso("landing"); }
 retryPendingLead();
 </script>
 </body>
