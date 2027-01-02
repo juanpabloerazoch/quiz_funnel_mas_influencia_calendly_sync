@@ -594,6 +594,18 @@ export default async function handler(req, res) {
       });
     }
 
+    // Aviso por correo a Juan Pablo (lo arma la app de alumnos leyendo la ficha). Si falla, el test sigue igual.
+    try {
+      await fetch("https://apps.masinfluenciauniversity.com/api/aviso-lead", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ page_id: data.id }),
+        signal: AbortSignal.timeout(6000)
+      });
+    } catch (avisoError) {
+      console.warn("Aviso por correo no enviado:", avisoError.message);
+    }
+
     // Sincronizamos el resultado con ManyChat DESPUÉS de guardar en Notion.
     // Si ManyChat falla, el quiz no se rompe ni se pierde el lead en Notion.
     let manychat = {
