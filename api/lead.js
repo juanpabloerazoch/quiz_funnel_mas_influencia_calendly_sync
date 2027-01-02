@@ -599,7 +599,7 @@ export default async function handler(req, res) {
       await fetch("https://apps.masinfluenciauniversity.com/api/aviso-lead", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ page_id: data.id }),
+        body: JSON.stringify({ page_id: data.id, cuenta: lead.cuenta || "" }),
         signal: AbortSignal.timeout(6000)
       });
     } catch (avisoError) {
