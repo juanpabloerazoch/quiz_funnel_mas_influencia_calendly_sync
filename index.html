@@ -347,20 +347,20 @@ details.step .body{padding:0 14px 16px 54px;font-size:14.5px;line-height:1.55;co
       <div class="stepnote">Último paso</div>
       <h2>¿A dónde te enviamos tu resultado?</h2>
       <form id="leadForm" novalidate>
-        <label for="name">Tu nombre</label>
+        <div id="nameGroup"><label for="name">Tu nombre</label>
         <input id="name" placeholder="María" autocomplete="given-name" autocapitalize="words" enterkeyhint="next" aria-describedby="nameMsg" />
-        <div id="nameMsg" class="msg" role="status"></div>
+        <div id="nameMsg" class="msg" role="status"></div></div>
 
-        <label for="email">Tu correo</label>
+        <div id="emailGroup"><label for="email">Tu correo</label>
         <input id="email" type="email" placeholder="maria@gmail.com" autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="email" enterkeyhint="next" aria-describedby="emailMsg" />
-        <div id="emailMsg" class="msg" role="status"></div>
+        <div id="emailMsg" class="msg" role="status"></div></div>
 
-        <label for="whatsapp">Tu WhatsApp</label>
+        <div id="waGroup" class="hidden"><label for="whatsapp">Tu WhatsApp</label>
         <div class="phone">
           <select id="country" aria-label="País" autocomplete="tel-country-code"></select>
           <input id="whatsapp" type="tel" placeholder="300 123 4567" autocomplete="tel-national" inputmode="tel" enterkeyhint="done" aria-describedby="waMsg" />
         </div>
-        <div id="waMsg" class="msg" role="status"></div>
+        <div id="waMsg" class="msg" role="status"></div></div>
 
         <button id="submitBtn" class="btn" type="submit" style="margin-top:18px"><svg class="ico"><use href="#i-unlock"/></svg> Ver mi diagnóstico completo</button>
         <button class="link" type="button" onclick="showIgStep()" style="margin-top:2px"><svg class="ico"><use href="#i-arrow-l"/></svg> Cambiar Instagram</button>
@@ -1029,6 +1029,7 @@ function goToResults(){
     document.getElementById("teaserText").textContent=p.teaser;
     if(prefillIsComplete()){ document.getElementById("leadForm").requestSubmit(); return; }
     document.getElementById("contactStep").classList.remove("hidden");
+    contactStage("email");
     show("capture");
   },1500);
 }
@@ -1128,6 +1129,16 @@ function prefillIsComplete(){
   return name.length>=2 && !emailProblem(email) && !readWhatsapp().error;
 }
 function showContactStep(){ goToResults(); }
+
+// Un dato por pantalla: primero el correo y luego el WhatsApp (el nombre ya se pidió al empezar).
+function contactStage(stage){
+  const el=id=>document.getElementById(id);
+  const hasName=el("name").value.trim().length>=2;
+  el("nameGroup").classList.toggle("hidden", hasName || stage!=="email");
+  el("emailGroup").classList.toggle("hidden", stage!=="email");
+  el("waGroup").classList.toggle("hidden", stage!=="wa");
+  el("submitBtn").innerHTML = stage==="wa" ? '<svg class="ico"><use href="#i-unlock"/></svg> Ver mi diagnóstico completo' : "Continuar";
+}
 
 // ---------- Correo ----------
 const EMAIL_DOMAINS=["gmail.com","hotmail.com","outlook.com","yahoo.com","icloud.com","live.com","hotmail.es","yahoo.es","outlook.es","msn.com","me.com","protonmail.com"];
@@ -1296,7 +1307,12 @@ document.getElementById("leadForm").addEventListener("submit", async (e)=>{
   if(wa.error){ waMsg.className="msg err"; waMsg.textContent=wa.error; waInput.classList.add("bad"); firstBad=firstBad||waInput; }
 
   if(!confirmedIg){ showIgStep(); return; }
-  if(firstBad){ firstBad.focus(); return; }
+  if(document.getElementById("waGroup").classList.contains("hidden") && !prefillIsComplete()){
+    waInput.classList.remove("bad"); waMsg.textContent="";
+    if(name.length<2 || !updateEmailUi(true)){ contactStage("email"); (name.length<2?nameInput:emailInput).focus(); return; }
+    contactStage("wa"); waInput.focus(); return;
+  }
+  if(firstBad){ contactStage(firstBad===waInput?"wa":"email"); firstBad.focus(); return; }
 
   leadSubmitInProgress = true;
   const submitButton = document.getElementById("submitBtn");
